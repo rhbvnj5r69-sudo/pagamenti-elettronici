@@ -1,5 +1,6 @@
 // quiz-cloud.js
-const ENDPOINT_URL = "INCOLLA_QUI_IL_TUO_URL_APPS_SCRIPT";
+const ENDPOINT_URL = "https://script.google.com/macros/s/AKfycbxfGwFqNVBOZepwXxdX9B97JMH5AxPM7t7RYWOd5nEo2UV8x8qhlpHA84E-6P9jMo0A/exec";
+let graficoInstance = null;
 
 export async function inviaRispostaCloud(formElement) {
   const fd = new FormData(formElement);
@@ -42,4 +43,34 @@ export async function caricaRisposteCloud() {
     },
     commento: r.commento || ""
   }));
+}
+
+export async function disegnaGraficoGenerale(canvasId = "graficoGenerale") {
+  const risposte = await caricaRisposteCloud();
+  const conteggi = { carta: 0, wallet: 0, contanti: 0 };
+
+  risposte.forEach((r) => {
+    const m = r.answers.metodo_principale;
+    if (m && conteggi.hasOwnProperty(m)) conteggi[m]++;
+  });
+
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  if (graficoInstance) graficoInstance.destroy();
+
+  graficoInstance = new Chart(canvas.getContext("2d"), {
+    type: "bar",
+    data: {
+      labels: ["Carta fisica", "Smartphone/Wallet", "Contanti"],
+      datasets: [{
+        label: `Risposte totali: ${risposte.length}`,
+        data: [conteggi.carta, conteggi.wallet, conteggi.contanti],
+        backgroundColor: ["#3b82f6", "#10b981", "#f59e0b"]
+      }]
+    },
+    options: {
+      responsive: true,
+      scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+    }
+  });
 }
