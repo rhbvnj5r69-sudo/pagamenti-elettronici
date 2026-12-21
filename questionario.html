@@ -197,10 +197,21 @@
     </section>
 
     <!-- Sezione Grafico Aggregato -->
-    <section id="risultati-section" class="qr-card">
-      <h2>Risultati generali</h2>
-      <p>Distribuzione del metodo di pagamento principale utilizzato:</p>
-      <canvas id="graficoGenerale"></canvas>
+    <section id="risultati-section" class="risultati-card">
+      <div class="risultati-header">
+        <div>
+          <h2>Risultati generali</h2>
+          <p>Distribuzione del metodo di pagamento principale utilizzato:</p>
+        </div>
+        <button type="button" id="btn-aggiorna-grafico" class="btn-link">
+          Aggiorna grafico
+        </button>
+      </div>
+
+      <div class="chart-wrapper">
+        <canvas id="graficoGenerale" aria-label="Grafico dei risultati del sondaggio"></canvas>
+      </div>
+      <p id="grafico-stato" class="grafico-stato" hidden></p>
     </section>
 
     <!-- Sezione QR Code: visibile solo su desktop / tablet larghi -->
@@ -219,7 +230,7 @@
   </div>
 
   <!-- Libreria Chart.js per il grafico -->
-  <script src="https://jsdelivr.net"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
 
   <!-- Script gestione QR Code -->
   <script>
@@ -296,9 +307,32 @@
 
     const form = document.getElementById("quiz-form");
     const feedback = document.getElementById("form-feedback");
+    const btnAggiorna = document.getElementById("btn-aggiorna-grafico");
+    const statoGrafico = document.getElementById("grafico-stato");
+
+    async function aggiornaGrafico() {
+      try {
+        if (statoGrafico) {
+          statoGrafico.textContent = "Caricamento risultati...";
+          statoGrafico.hidden = false;
+        }
+        await disegnaGraficoGenerale("graficoGenerale");
+        if (statoGrafico) statoGrafico.hidden = true;
+      } catch (err) {
+        console.error(err);
+        if (statoGrafico) {
+          statoGrafico.textContent = "Impossibile caricare il grafico al momento.";
+          statoGrafico.hidden = false;
+        }
+      }
+    }
 
     // Carica i dati via GET e disegna il grafico all'apertura della pagina
-    disegnaGraficoGenerale("graficoGenerale");
+    aggiornaGrafico();
+
+    if (btnAggiorna) {
+      btnAggiorna.addEventListener("click", aggiornaGrafico);
+    }
 
     if (form) {
       form.addEventListener("submit", async (e) => {
@@ -315,7 +349,7 @@
           }
           form.reset();
           // Aspetta 1.5 secondi per il salvataggio su foglio e aggiorna il grafico
-          setTimeout(() => disegnaGraficoGenerale("graficoGenerale"), 1500);
+          setTimeout(aggiornaGrafico, 1500);
         } catch (err) {
           console.error(err);
           alert("Errore durante l'invio delle risposte.");
