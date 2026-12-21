@@ -1,7 +1,10 @@
 // quiz-cloud.js
 const ENDPOINT_URL = "https://script.google.com/macros/s/AKfycbxfGwFqNVBOZepwXxdX9B97JMH5AxPM7t7RYWOd5nEo2UV8x8qhlpHA84E-6P9jMo0A/exec";
 export const API_URL = ENDPOINT_URL;
+
 const FALLBACK_STORAGE_KEY = "questionario_pagamenti_2026_fallback";
+const LOCAL_STORAGE_KEY = "questionario_pagamenti_2026_locale";
+const RESET_FLAG_KEY = "questionario_pagamenti_2026_reset_ts";
 
 let graficoInstance = null;
 
@@ -102,6 +105,8 @@ export const SCHEMA_DOMANDE = {
   }
 };
 
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 function splitMulti(val) {
   if (Array.isArray(val)) return val.map((v) => String(v).trim()).filter(Boolean);
   if (!val) return [];
@@ -148,6 +153,36 @@ function salvaFallbackLocale(payload) {
   }
 }
 
+function pulisciStorageLocale() {
+  try {
+    localStorage.removeItem(FALLBACK_STORAGE_KEY);
+    localStorage.removeItem(LOCAL_STORAGE_KEY);
+  } catch {
+    // Ignora eventuali limiti di storage
+  }
+}
+
+function segnaResetInCorso() {
+  try {
+    sessionStorage.setItem(RESET_FLAG_KEY, String(Date.now()));
+  } catch {
+    // Ignora eventuali limiti di storage
+  }
+}
+
+function resetRecenteAttivo() {
+  try {
+    const raw = sessionStorage.getItem(RESET_FLAG_KEY);
+    if (!raw) return false;
+    const elapsed = Date.now() - Number(raw);
+    if (elapsed < 15000) return true; // finestra di grazia per eventuale cache GET
+    sessionStorage.removeItem(RESET_FLAG_KEY);
+    return false;
+  } catch {
+    return false;
+  }
+}
+
 export async function inviaRispostaCloud(formElement) {
   const fd = new FormData(formElement);
   const payload = {
@@ -163,6 +198,12 @@ export async function inviaRispostaCloud(formElement) {
     commento: (fd.get("commento") || "").toString().trim()
   };
 
+  try {
+    sessionStorage.removeItem(RESET_FLAG_KEY);
+  } catch {
+    // Ignora
+  }
+
   salvaFallbackLocale(payload);
 
   await fetch(ENDPOINT_URL, {
@@ -174,11 +215,8 @@ export async function inviaRispostaCloud(formElement) {
 }
 
 export async function resetRisposteCloud() {
-  try {
-    localStorage.removeItem(FALLBACK_STORAGE_KEY);
-  } catch {
-    // Ignora eventuali limiti di storage
-  }
+  pulisciStorageLocale();
+  segnaResetInCorso();
 
   await fetch(ENDPOINT_URL, {
     method: "POST",
@@ -186,11 +224,14 @@ export async function resetRisposteCloud() {
     headers: { "Content-Type": "text/plain;charset=utf-8" },
     body: JSON.stringify({ action: "reset" })
   });
+
+  await sleep(2500);
 }
 
 export async function caricaRisposteCloud() {
   try {
-    const res = await fetch(ENDPOINT_URL, { cache: "no-store" });
+    const url = `${ENDPOINT_URL}?_=${Date.now()}`;
+    const res = await fetch(url, { cache: "no-store" });
     if (!res.ok) throw new Error("Impossibile leggere i dati dal foglio");
     const json = await res.json();
     const rawRecords = Array.isArray(json)
@@ -202,11 +243,22 @@ export async function caricaRisposteCloud() {
           : [];
 
     const records = rawRecords.map(normalizzaRecord);
-    if (records.length > 0) return records;
+    if (records.length > 0) {
+      // Se avevamo appena resettato e il GET è ancora in cache vecchia, non mostrare il fallback
+      return records;
+    }
+
+    try {
+      sessionStorage.removeItem(RESET_FLAG_KEY);
+    } catch {
+      // Ignora
+    }
+    return [];
   } catch (err) {
     console.warn("Lettura cloud non disponibile, uso fallback locale:", err);
+    if (resetRecenteAttivo()) return [];
+    return leggiFallbackLocale();
   }
-  return leggiFallbackLocale();
 }
 
 function calcolaSerieDomanda(risposte, chiaveDomanda = "metodo_principale") {
