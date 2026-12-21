@@ -90,21 +90,21 @@
 
     const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-    async function aggiornaGrafico() {
+    function setStato(msg, show = true) {
+      if (!statoGrafico) return;
+      statoGrafico.textContent = msg;
+      statoGrafico.hidden = !show;
+    }
+
+    async function aggiornaGrafico({ keepBanner = false } = {}) {
       const domanda = filtroDomanda ? filtroDomanda.value : "metodo_principale";
       try {
-        if (statoGrafico) {
-          statoGrafico.textContent = "Caricamento risultati...";
-          statoGrafico.hidden = false;
-        }
+        if (!keepBanner) setStato("Caricamento risultati...", true);
         await disegnaGraficoGenerale("graficoGenerale", domanda, ui);
-        if (statoGrafico) statoGrafico.hidden = true;
+        if (!keepBanner) setStato("", false);
       } catch (err) {
         console.error(err);
-        if (statoGrafico) {
-          statoGrafico.textContent = "Impossibile caricare il grafico al momento.";
-          statoGrafico.hidden = false;
-        }
+        setStato("Impossibile caricare il grafico al momento.", true);
       }
     }
 
@@ -113,11 +113,10 @@
       if (!ok) return;
 
       if (btnReset) btnReset.disabled = true;
+      if (btnAggiorna) btnAggiorna.disabled = true;
+
       try {
-        if (statoGrafico) {
-          statoGrafico.textContent = "Reset delle risposte in corso...";
-          statoGrafico.hidden = false;
-        }
+        setStato("Reset delle risposte in corso...", true);
 
         if (typeof resetRisposteCloud === "function") {
           await resetRisposteCloud();
@@ -136,28 +135,22 @@
         localStorage.removeItem("questionario_pagamenti_2026_locale");
         localStorage.removeItem("questionario_pagamenti_2026_fallback");
 
-        await aggiornaGrafico();
-
-        if (statoGrafico) {
-          statoGrafico.textContent = "Risposte azzerate.";
-          statoGrafico.hidden = false;
-        }
+        await aggiornaGrafico({ keepBanner: true });
+        setStato("Risposte azzerate.", true);
       } catch (err) {
         console.error(err);
-        if (statoGrafico) {
-          statoGrafico.textContent = "Errore durante il reset delle risposte.";
-          statoGrafico.hidden = false;
-        }
+        setStato("Errore durante il reset delle risposte.", true);
         alert("Impossibile azzerare le risposte sul cloud. Controlla quiz-cloud.js e Apps Script.");
       } finally {
         if (btnReset) btnReset.disabled = false;
+        if (btnAggiorna) btnAggiorna.disabled = false;
       }
     }
 
     aggiornaGrafico();
 
-    filtroDomanda?.addEventListener("change", aggiornaGrafico);
-    btnAggiorna?.addEventListener("click", aggiornaGrafico);
+    filtroDomanda?.addEventListener("change", () => aggiornaGrafico());
+    btnAggiorna?.addEventListener("click", () => aggiornaGrafico());
     btnReset?.addEventListener("click", resettaRisposte);
   </script>
 </body>
