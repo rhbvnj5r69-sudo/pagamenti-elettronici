@@ -8,7 +8,7 @@
 </head>
 <body>
   <div class="container">
-    <!-- Header giallo -->
+  
     <header>
       <span class="badge">Educazione civica 2026</span>
       <h1>Questionario: come paghi oggi?</h1>
@@ -243,7 +243,6 @@
       <div id="qrcode-box">
         <div id="qrcode-canvas"></div>
       </div>
-      <p id="qr-fallback-link" class="qr-note"></p>
     </section>
 
     <!-- Footer giallo -->
@@ -252,8 +251,7 @@
     </footer>
   </div>
 
-  <!-- Libreria QR Code + Chart.js -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- Libreria Chart.js per il grafico -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
 
   <!-- Script gestione QR Code -->
@@ -273,22 +271,59 @@
       fallback.innerHTML = `Link diretto: <a href="${urlTelefono}">${urlTelefono}</a>`;
     }
 
-    if (urlBase.startsWith('http') && window.innerWidth > 768) {
-      if (window.QRCode && canvasBox) {
+    function mostraQrEsterno() {
+      if (!qrImg) return;
+      qrImg.hidden = false;
+      qrImg.style.display = 'block';
+      qrImg.onerror = () => {
+        qrImg.hidden = true;
+        if (fallback) {
+          fallback.innerHTML = `QR non disponibile su questa rete. Apri da telefono: <a href="${urlTelefono}">${urlTelefono}</a>`;
+        }
+      };
+      qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(urlTelefono)}`;
+    }
+
+    function disegnaQrLocale() {
+      if (!window.QRCode || !canvasBox) return false;
+      try {
         canvasBox.innerHTML = '';
         new QRCode(canvasBox, {
           text: urlTelefono,
           width: 180,
           height: 180
         });
-      } else if (qrImg) {
-        qrImg.hidden = false;
-        qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(urlTelefono)}`;
+        return true;
+      } catch (err) {
+        return false;
       }
+    }
+
+    function caricaScript(src, onDone) {
+      const s = document.createElement('script');
+      s.src = src;
+      s.async = true;
+      s.onload = () => onDone(true);
+      s.onerror = () => onDone(false);
+      document.body.appendChild(s);
+    }
+
+    if (urlBase.startsWith('http') && window.innerWidth > 768) {
+      if (!disegnaQrLocale()) {
+        caricaScript('https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js', (ok1) => {
+          if (ok1 && disegnaQrLocale()) return;
+          caricaScript('https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js', (ok2) => {
+            if (ok2 && disegnaQrLocale()) return;
+            mostraQrEsterno();
+          });
+        });
+      }
+    } else if (!urlBase.startsWith('http') && fallback) {
+      fallback.textContent = 'Apri la pagina da GitHub Pages (https://) per generare il QR code.';
     }
   </script>
 
-  <!-- Collegamento al file esterno quiz-cloud.js -->
+  <!-- Collegamento al file esterno quiz-cloud.js (POST no-cors + GET grafico) -->
   <script type="module">
     import { inviaRispostaCloud, disegnaGraficoGenerale } from "./quiz-cloud.js";
 
@@ -323,7 +358,7 @@
       }
     }
 
-    // Disegna il grafico all'apertura della pagina
+    // Carica i dati via GET e disegna il grafico all'apertura della pagina
     aggiornaGrafico();
 
     filtroDomanda?.addEventListener("change", aggiornaGrafico);
@@ -343,6 +378,7 @@
             feedback.scrollIntoView({ behavior: "smooth", block: "center" });
           }
           form.reset();
+          // Aspetta 1.5 secondi per il salvataggio su foglio e aggiorna il grafico
           setTimeout(aggiornaGrafico, 1500);
         } catch (err) {
           console.error(err);
@@ -355,4 +391,4 @@
   </script>
 </body>
 </html>
-```[cite: 1, 5]
+```[cite: 1]
