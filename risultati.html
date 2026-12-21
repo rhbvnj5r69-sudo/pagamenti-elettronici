@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Risultati – Questionario pagamenti elettronici (Locale)</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <!-- Header giallo -->
+    <header>
+      <span class="badge">Educazione civica 2026</span>
+      <h1>Risultati del questionario</h1>
+      <p class="subtitle">
+        Grafico aggregato delle risposte salvate in questo browser sulle 10 domande
+        del sondaggio sui pagamenti elettronici.
+      </p>
+      <nav class="header-nav" aria-label="Navigazione principale">
+        <a href="index1.html" class="btn-link">← Torna alla pagina principale</a>
+      </nav>
+    </header>
+
+    <!-- Sezione Grafico Aggregato Locale sulle 10 domande -->
+    <section id="risultati-section" class="risultati-card">
+      <div class="risultati-header">
+        <div>
+          <h2>Risultati generali (Locale)</h2>
+          <p id="descrizione-domanda">1. Metodo di pagamento principale:</p>
+        </div>
+        <div class="risultati-controlli">
+          <select id="filtro-domanda" aria-label="Scegli la domanda da visualizzare">
+            <option value="metodo_principale">1. Metodo di pagamento principale</option>
+            <option value="frequenza_online">2. Frequenza acquisti online</option>
+            <option value="vantaggi">3. Vantaggi apprezzati (multipla)</option>
+            <option value="rischi">4. Rischi che preoccupano (multipla)</option>
+            <option value="fiducia">5. Sicurezza nel pagare online</option>
+            <option value="bnpl">6. Buy Now Pay Later</option>
+            <option value="phishing">7. Esperienze di phishing</option>
+            <option value="sicurezza">8. Misure di sicurezza usate (multipla)</option>
+            <option value="contante">9. Futuro del contante</option>
+            <option value="commento_stats">10. Risposte aperte compilate vs vuote</option>
+            <option value="tutte">Tutte le domande (totale risposte/selezioni)</option>
+          </select>
+          <button type="button" id="btn-aggiorna-grafico" class="btn-link">
+            Aggiorna grafico
+          </button>
+          <button type="button" id="btn-reset-locale" class="btn-link">
+            Azzera dati locali
+          </button>
+        </div>
+      </div>
+
+      <p id="conteggio-totale" class="grafico-stato">Questionari salvati in questo browser: 0</p>
+
+      <div class="chart-wrapper">
+        <canvas id="graficoGenerale" aria-label="Grafico dei risultati del sondaggio"></canvas>
+      </div>
+
+      <div id="commenti-box" class="commenti-box" hidden>
+        <h3>Ultimi consigli inseriti (Domanda 10)</h3>
+        <ul id="lista-commenti"></ul>
+      </div>
+    </section>
+
+    <!-- Footer giallo -->
+    <footer>
+      <p>Educazione civica 2026 - Pagamenti elettronici: vantaggi e rischi</p>
+    </footer>
+  </div>
+
+  <!-- Libreria Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+
+  <!-- Script 100% Locale (localStorage + Chart.js) -->
+  <script>
+    const STORAGE_KEY = "questionario_pagamenti_2026_locale";
+
+    const SCHEMA_DOMANDE = {
+      metodo_principale: {
+        titolo: "1. Metodo di pagamento principale",
+        tipo: "singola",
+        opzioni: {
+          carta: "Carta fisica",
+          wallet: "Smartphone / Wallet",
+          contanti: "Contanti"
+        }
+      },
+      frequenza_online: {
+        titolo: "2. Frequenza acquisti online",
+        tipo: "singola",
+        opzioni: {
+          spesso: "Più volte/sett.",
+          media: "Qualche volta/mese",
+          raramente: "Raramente",
+          mai: "Mai"
+        }
+      },
+      vantaggi: {
+        titolo: "3. Vantaggi apprezzati",
+        tipo: "multipla",
+        opzioni: {
+          velocita: "Velocità e comodità",
+          tracciabilita: "Controllo spese",
+          furto_contante: "Meno contante",
+          viaggi: "Viaggi e online"
+        }
+      },
+      rischi: {
+        titolo: "4. Rischi che preoccupano",
+        tipo: "multipla",
+        opzioni: {
+          truffe: "Truffe / phishing",
+          spese_impulso: "Spese d'impulso",
+          disservizi: "Blocco rete / POS",
+          privacy: "Privacy dei dati"
+        }
+      },
+      fiducia: {
+        titolo: "5. Sicurezza nel pagare online",
+        tipo: "singola",
+        opzioni: {
+          molto: "Molto sicuro",
+          abbastanza: "Abbastanza sicuro",
+          poco: "Poco sicuro",
+          per_nulla: "Per nulla sicuro"
+        }
+      },
+      bnpl: {
+        titolo: "6. Buy Now Pay Later",
+        tipo: "singola",
+        opzioni: {
+          si_spesso: "Sì, spesso",
+          si_volte: "Sì, qualche volta",
+          no: "No, mai"
+        }
+      },
+      phishing: {
+        titolo: "7. Esperienze di phishing",
+        tipo: "singola",
+        opzioni: {
+          si_riconosciuto: "Riconosciuto",
+          si_caduto: "Rischio / caduto",
+          no: "Mai"
+        }
+      },
+      sicurezza: {
+        titolo: "8. Misure di sicurezza usate",
+        tipo: "multipla",
+        opzioni: {
+          notifiche: "Notifiche app",
+          carta_dedicata: "Carta dedicata",
+          controllo_url: "Controllo link",
+          nessuna: "Nessuna"
+        }
+      },
+      contante: {
+        titolo: "9. Futuro del contante",
+        tipo: "singola",
+        opzioni: {
+          si: "Solo digitale",
+          no_riserva: "Tenere riserva",
+          indifferente: "Indifferente"
+        }
+      },
+      commento_stats: {
+        titolo: "10. Risposte aperte compilate vs vuote",
+        tipo: "commento",
+        opzioni: {
+          compilato: "Con consiglio",
+          vuoto: "Vuoto"
+        }
+      }
+    };
+
+    const filtroDomanda = document.getElementById("filtro-domanda");
+    const btnAggiorna = document.getElementById("btn-aggiorna-grafico");
+    const btnReset = document.getElementById("btn-reset-locale");
+    const descrizioneDomanda = document.getElementById("descrizione-domanda");
+    const conteggioTotale = document.getElementById("conteggio-totale");
+    const commentiBox = document.getElementById("commenti-box");
+    const listaCommenti = document.getElementById("lista-commenti");
+
+    let graficoIstanza = null;
+
+    function leggiRisposte() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function calcolaSerie(chiave, risposte) {
+      if (chiave === "tutte") {
+        const labels = Object.values(SCHEMA_DOMANDE).map((d) => d.titolo);
+        const values = Object.entries(SCHEMA_DOMANDE).map(([k, meta]) => {
+          if (meta.tipo === "multipla") {
+            return risposte.reduce((acc, r) => acc + (Array.isArray(r[k]) ? r[k].length : 0), 0);
+          }
+          if (meta.tipo === "commento") {
+            return risposte.reduce((acc, r) => acc + (r.commento ? 1 : 0), 0);
+          }
+          return risposte.reduce((acc, r) => acc + (r[k] ? 1 : 0), 0);
+        });
+        return {
+          titolo: "Tutte le 10 domande (totale risposte/selezioni)",
+          labels,
+          values
+        };
+      }
+
+      const meta = SCHEMA_DOMANDE[chiave] || SCHEMA_DOMANDE.metodo_principale;
+      const chiavi = Object.keys(meta.opzioni);
+      const labels = Object.values(meta.opzioni);
+      const conteggi = Object.fromEntries(chiavi.map((k) => [k, 0]));
+
+      for (const r of risposte) {
+        if (meta.tipo === "multipla") {
+          const selezionate = Array.isArray(r[chiave]) ? r[chiave] : [];
+          for (const sel of selezionate) {
+            if (sel in conteggi) conteggi[sel] += 1;
+          }
+        } else if (meta.tipo === "commento") {
+          if (r.commento) conteggi.compilato += 1;
+          else conteggi.vuoto += 1;
+        } else {
+          const val = r[chiave];
+          if (val && val in conteggi) conteggi[val] += 1;
+        }
+      }
+
+      return {
+        titolo: meta.titolo,
+        labels,
+        values: chiavi.map((k) => conteggi[k])
+      };
+    }
+
+    function aggiornaCommenti(risposte) {
+      const commenti = risposte.map((r) => r.commento).filter(Boolean).slice(-5).reverse();
+      if (commenti.length === 0) {
+        commentiBox.hidden = true;
+        return;
+      }
+      listaCommenti.innerHTML = "";
+      for (const c of commenti) {
+        const li = document.createElement("li");
+        li.textContent = c;
+        listaCommenti.appendChild(li);
+      }
+      commentiBox.hidden = false;
+    }
+
+    function disegnaGrafico() {
+      const canvas = document.getElementById("graficoGenerale");
+      if (!canvas || typeof Chart === "undefined") return;
+
+      const risposte = leggiRisposte();
+      const chiave = filtroDomanda ? filtroDomanda.value : "metodo_principale";
+      const serie = calcolaSerie(chiave, risposte);
+
+      descrizioneDomanda.textContent = `${serie.titolo}:`;
+      conteggioTotale.textContent = `Questionari salvati in questo browser: ${risposte.length}`;
+
+      if (graficoIstanza) graficoIstanza.destroy();
+
+      const palette = [
+        "#3b82f6", "#10b981", "#f59e0b", "#ef4444",
+        "#8b5cf6", "#06b6d4", "#f97316", "#6366f1"
+      ];
+
+      graficoIstanza = new Chart(canvas.getContext("2d"), {
+        type: "bar",
+        data: {
+          labels: serie.labels,
+          datasets: [{
+            label: "Numero di risposte",
+            data: serie.values,
+            backgroundColor: serie.labels.map((_, i) => palette[i % palette.length]),
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, ticks: { stepSize: 1 } }
+          }
+        }
+      });
+
+      aggiornaCommenti(risposte);
+    }
+
+    filtroDomanda.addEventListener("change", disegnaGrafico);
+    btnAggiorna.addEventListener("click", disegnaGrafico);
+
+    btnReset.addEventListener("click", () => {
+      if (confirm("Vuoi davvero azzerare tutti i questionari salvati in questo browser?")) {
+        localStorage.removeItem(STORAGE_KEY);
+        disegnaGrafico();
+      }
+    });
+
+    disegnaGrafico();
+  </script>
+</body>
+</html>
