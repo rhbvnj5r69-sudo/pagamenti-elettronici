@@ -42,6 +42,9 @@
           <button type="button" id="btn-aggiorna-grafico" class="btn-link">
             Aggiorna grafico
           </button>
+          <button type="button" id="btn-reset-risposte" class="btn-link">
+            Reset risposte
+          </button>
         </div>
       </div>
 
@@ -69,10 +72,13 @@
 
   <!-- Collegamento al modulo esterno per i dati condivisi -->
   <script type="module">
-    import { disegnaGraficoGenerale } from "./quiz-cloud.js";
+    import * as quizCloud from "./quiz-cloud.js";
+
+    const { disegnaGraficoGenerale, resetRisposteCloud, API_URL } = quizCloud;
 
     const filtroDomanda = document.getElementById("filtro-domanda");
     const btnAggiorna = document.getElementById("btn-aggiorna-grafico");
+    const btnReset = document.getElementById("btn-reset-risposte");
     const statoGrafico = document.getElementById("grafico-stato");
 
     const ui = {
@@ -100,10 +106,49 @@
       }
     }
 
+    async function resettaRisposte() {
+      const ok = confirm("Vuoi davvero cancellare TUTTE le risposte raccolte?");
+      if (!ok) return;
+
+      if (btnReset) btnReset.disabled = true;
+      try {
+        if (statoGrafico) {
+          statoGrafico.textContent = "Reset delle risposte in corso...";
+          statoGrafico.hidden = false;
+        }
+
+        if (typeof resetRisposteCloud === "function") {
+          await resetRisposteCloud();
+        } else if (API_URL) {
+          await fetch(API_URL, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "reset" })
+          });
+        } else {
+          throw new Error("Funzione di reset non configurata in quiz-cloud.js");
+        }
+
+        localStorage.removeItem("questionario_pagamenti_2026_locale");
+        setTimeout(aggiornaGrafico, 1500);
+      } catch (err) {
+        console.error(err);
+        if (statoGrafico) {
+          statoGrafico.textContent = "Errore durante il reset delle risposte.";
+          statoGrafico.hidden = false;
+        }
+        alert("Impossibile azzerare le risposte sul cloud. Controlla quiz-cloud.js e Apps Script.");
+      } finally {
+        if (btnReset) btnReset.disabled = false;
+      }
+    }
+
     aggiornaGrafico();
 
     filtroDomanda?.addEventListener("change", aggiornaGrafico);
     btnAggiorna?.addEventListener("click", aggiornaGrafico);
+    btnReset?.addEventListener("click", resettaRisposte);
   </script>
 </body>
 </html>
