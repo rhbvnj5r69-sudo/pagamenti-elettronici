@@ -1,5 +1,6 @@
 // quiz-cloud.js
 const ENDPOINT_URL = "https://script.google.com/macros/s/AKfycbxfGwFqNVBOZepwXxdX9B97JMH5AxPM7t7RYWOd5nEo2UV8x8qhlpHA84E-6P9jMo0A/exec";
+export const API_URL = ENDPOINT_URL;
 const FALLBACK_STORAGE_KEY = "questionario_pagamenti_2026_fallback";
 
 let graficoInstance = null;
@@ -169,6 +170,21 @@ export async function inviaRispostaCloud(formElement) {
     mode: "no-cors",
     headers: { "Content-Type": "text/plain;charset=utf-8" },
     body: JSON.stringify(payload)
+  });
+}
+
+export async function resetRisposteCloud() {
+  try {
+    localStorage.removeItem(FALLBACK_STORAGE_KEY);
+  } catch {
+    // Ignora eventuali limiti di storage
+  }
+
+  await fetch(ENDPOINT_URL, {
+    method: "POST",
+    mode: "no-cors",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ action: "reset" })
   });
 }
 
