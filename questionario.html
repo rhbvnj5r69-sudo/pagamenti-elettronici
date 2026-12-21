@@ -196,46 +196,6 @@
       </p>
     </section>
 
-    <!-- Sezione Grafico Aggregato sulle 10 domande -->
-    <section id="risultati-section" class="risultati-card">
-      <div class="risultati-header">
-        <div>
-          <h2>Risultati generali</h2>
-          <p id="descrizione-domanda">1. Metodo di pagamento principale:</p>
-        </div>
-        <div class="risultati-controlli">
-          <select id="filtro-domanda" aria-label="Scegli la domanda da visualizzare">
-            <option value="metodo_principale">1. Metodo di pagamento principale</option>
-            <option value="frequenza_online">2. Frequenza acquisti online</option>
-            <option value="vantaggi">3. Vantaggi apprezzati (multipla)</option>
-            <option value="rischi">4. Rischi che preoccupano (multipla)</option>
-            <option value="fiducia">5. Sicurezza nel pagare online</option>
-            <option value="bnpl">6. Buy Now Pay Later</option>
-            <option value="phishing">7. Esperienze di phishing</option>
-            <option value="sicurezza">8. Misure di sicurezza usate (multipla)</option>
-            <option value="contante">9. Futuro del contante</option>
-            <option value="commento_stats">10. Risposte aperte compilate vs vuote</option>
-            <option value="tutte">Tutte le domande (totale risposte/selezioni)</option>
-          </select>
-          <button type="button" id="btn-aggiorna-grafico" class="btn-link">
-            Aggiorna grafico
-          </button>
-        </div>
-      </div>
-
-      <p id="conteggio-totale" class="grafico-stato">Questionari considerati: 0</p>
-
-      <div class="chart-wrapper">
-        <canvas id="graficoGenerale" aria-label="Grafico dei risultati del sondaggio"></canvas>
-      </div>
-      <p id="grafico-stato" class="grafico-stato" hidden></p>
-
-      <div id="commenti-box" class="commenti-box" hidden>
-        <h3>Ultimi consigli inseriti (Domanda 10)</h3>
-        <ul id="lista-commenti"></ul>
-      </div>
-    </section>
-
     <!-- Sezione QR Code: visibile solo su desktop / tablet larghi -->
     <section id="qr-section" class="qr-card desktop-only">
       <h2>Compila da smartphone</h2>
@@ -250,9 +210,6 @@
       <p>Educazione civica 2026 - Pagamenti elettronici: vantaggi e rischi</p>
     </footer>
   </div>
-
-  <!-- Libreria Chart.js per il grafico -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
 
   <!-- Script gestione QR Code -->
   <script>
@@ -323,46 +280,12 @@
     }
   </script>
 
-  <!-- Collegamento al file esterno quiz-cloud.js (POST no-cors + GET grafico) -->
+  <!-- Collegamento al file esterno quiz-cloud.js (solo POST no-cors) -->
   <script type="module">
-    import { inviaRispostaCloud, disegnaGraficoGenerale } from "./quiz-cloud.js";
+    import { inviaRispostaCloud } from "./quiz-cloud.js";
 
     const form = document.getElementById("quiz-form");
     const feedback = document.getElementById("form-feedback");
-    const filtroDomanda = document.getElementById("filtro-domanda");
-    const btnAggiorna = document.getElementById("btn-aggiorna-grafico");
-    const statoGrafico = document.getElementById("grafico-stato");
-
-    const ui = {
-      descrizioneEl: document.getElementById("descrizione-domanda"),
-      totaleEl: document.getElementById("conteggio-totale"),
-      commentiBox: document.getElementById("commenti-box"),
-      listaCommenti: document.getElementById("lista-commenti")
-    };
-
-    async function aggiornaGrafico() {
-      const domanda = filtroDomanda ? filtroDomanda.value : "metodo_principale";
-      try {
-        if (statoGrafico) {
-          statoGrafico.textContent = "Caricamento risultati...";
-          statoGrafico.hidden = false;
-        }
-        await disegnaGraficoGenerale("graficoGenerale", domanda, ui);
-        if (statoGrafico) statoGrafico.hidden = true;
-      } catch (err) {
-        console.error(err);
-        if (statoGrafico) {
-          statoGrafico.textContent = "Impossibile caricare il grafico al momento.";
-          statoGrafico.hidden = false;
-        }
-      }
-    }
-
-    // Carica i dati via GET e disegna il grafico all'apertura della pagina
-    aggiornaGrafico();
-
-    filtroDomanda?.addEventListener("change", aggiornaGrafico);
-    btnAggiorna?.addEventListener("click", aggiornaGrafico);
 
     if (form) {
       form.addEventListener("submit", async (e) => {
@@ -378,8 +301,6 @@
             feedback.scrollIntoView({ behavior: "smooth", block: "center" });
           }
           form.reset();
-          // Aspetta 1.5 secondi per il salvataggio su foglio e aggiorna il grafico
-          setTimeout(aggiornaGrafico, 1500);
         } catch (err) {
           console.error(err);
           alert("Errore durante l'invio delle risposte.");
@@ -391,4 +312,4 @@
   </script>
 </body>
 </html>
-```[cite: 1]
+```[cite: 1, 7]
