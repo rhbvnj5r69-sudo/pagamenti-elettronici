@@ -296,6 +296,49 @@ textarea:focus {
   background: var(--yellow-hover);
 }
 
+/* Risultati generali e grafico */
+.risultati-card {
+  margin-top: 1.5rem;
+  padding: 1.75rem 2rem;
+  border-radius: var(--radius-lg);
+  background: #fffdf5;
+  border: 1px solid var(--yellow-border);
+}
+
+.risultati-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.risultati-header h2 {
+  margin-bottom: 0.35rem;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.risultati-header p {
+  color: var(--muted);
+}
+
+.chart-wrapper {
+  position: relative;
+  width: 100%;
+  max-width: 680px;
+  height: 320px;
+  margin: 0 auto;
+}
+
+.grafico-stato {
+  margin-top: 0.75rem;
+  font-size: 0.9rem;
+  color: var(--muted);
+  text-align: center;
+}
+
 /* QR Code */
 .qr-card {
   text-align: center;
@@ -366,9 +409,14 @@ body.from-qr #qr-section {
   }
 
   header,
-  section {
+  section,
+  .risultati-card {
     padding: 1.25rem;
     border-radius: var(--radius-md);
+  }
+
+  .chart-wrapper {
+    height: 260px;
   }
 
   h1 {
@@ -390,3 +438,4 @@ body.from-qr #qr-section {
     padding: 0.35rem 0;
   }
 }
+```[cite: 2]
